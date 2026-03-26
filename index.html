@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Final Goodbye ❤️</title>
+<style>
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+  font-family: "Georgia", serif;
+  overflow: hidden;
+  color: white;
+}
+
+#bg1, #bg2 {
+  position: fixed;
+  top:0; left:0;
+  width:100vw;
+  height:100vh;
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  transition: opacity 1.5s ease;
+  z-index: -2;
+}
+#bg1 { opacity: 1; }
+#bg2 { opacity: 0; }
+
+#screen {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  font-size: 28px;
+  text-shadow: 2px 2px 12px rgba(0,0,0,0.8);
+  background: rgba(0,0,0,0.3);
+  padding: 20px;
+  border-radius: 10px;
+  opacity: 1;
+  transition: opacity 1.5s ease;
+  max-width: 90vw;
+  max-height: 80vh;
+  overflow-wrap: break-word;
+}
+
+button {
+  margin: 10px;
+  padding: 12px 20px;
+  font-size: 18px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+button:hover { background: #ddd; }
+</style>
+</head>
+<body>
+
+<div id="bg1"></div>
+<div id="bg2"></div>
+
+<div id="screen">
+  <button id="startBtn">Click to Start the Story ❤️</button>
+</div>
+
+<audio id="voicePlayer" preload="auto"></audio>
+<audio id="bgMusic" loop preload="auto">
+  <source src="music.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+const screen = document.getElementById("screen");
+const player = document.getElementById("voicePlayer");
+const bgMusic = document.getElementById("bgMusic");
+const startBtn = document.getElementById("startBtn");
+let bgFront = document.getElementById("bg1");
+let bgBack = document.getElementById("bg2");
+
+// Scenes
+const scenes = [
+  {text:"Attention please…", audio:"audio1.mp3", bg:"airport-announcement.jpg", duration:4000},
+  {text:"This is not a normal announcement.", audio:"audio2.mp3", bg:"airport-screen.jpg", duration:4000},
+  {text:"Flight to your dreams… is now boarding.", audio:"audio3.mp3", bg:"boarding.jpg", duration:4000},
+  {text:"And I know you have to go…", audio:"audio4.mp3", bg:"walking-away.jpg", duration:4000},
+  {text:"It hurts to see someone you love go.", audio:"audio5.mp3", bg:"goodbye.jpg", duration:6000},
+  {text:"Final call for someone who became my everything…", audio:"audio6.mp3", bg:"plane.jpg", duration:4000},
+  {text:"But I love you enough… to let you go.", audio:"audio7.mp3", bg:"sky.jpg", duration:4000}
+];
+
+// Fade text in/out
+function fadeInText(text){ return new Promise(r=>{ screen.innerHTML=text; screen.style.opacity=0; setTimeout(()=>{ screen.style.opacity=1; r(); },200); }); }
+function fadeOutText(){ return new Promise(r=>{ screen.style.opacity=0; setTimeout(r,1500); }); }
+
+// Smooth background crossfade
+async function changeBackgroundSmooth(newBg){
+  bgBack.style.backgroundImage = `url('${newBg}')`;
+  bgBack.style.opacity = 1;
+  bgFront.style.opacity = 0;
+  await new Promise(r=>setTimeout(r,1500));
+  [bgFront,bgBack] = [bgBack,bgFront];
+}
+
+// Play audio safely
+function playAudio(src){ return new Promise(r=>{ player.src=src; player.currentTime=0; player.play().catch(()=>{}); player.onended=r; player.onerror=r; setTimeout(r,8000); }); }
+
+// Play one scene
+async function playScene(s){
+  await changeBackgroundSmooth(s.bg);
+  await fadeInText(s.text);
+  if(bgMusic) bgMusic.volume = 0.15;
+  await playAudio(s.audio);
+  if(bgMusic) bgMusic.volume = 0.3;
+  await new Promise(r=>setTimeout(r,500));
+  await fadeOutText();
+}
+
+// Custom message (choices or ending)
+async function playCustom(text,audio,bg,duration=5000){
+  await changeBackgroundSmooth(bg);
+  await fadeInText(text);
+  if(bgMusic) bgMusic.volume=0.15;
+  await playAudio(audio);
+  if(bgMusic) bgMusic.volume=0.3;
+  await new Promise(r=>setTimeout(r,duration));
+  await fadeOutText();
+}
+
+// Ending sequence
+async function ending(){
+  const endScenes = [
+    {text:"Distance will try…", audio:"audio/end1.mp3", bg:"sky2.jpg", duration:4000},
+    {text:"But it will never change this.", audio:"audio/end2.mp3", bg:"stars.jpg", duration:4000},
+    {text:"Have a safe journey…My Love ❤️<br>Always yours.", audio:"audio/end3.mp3", bg:"final.jpg", duration:6000}
+  ];
+  for(let s of endScenes) await playCustom(s.text,s.audio,s.bg,s.duration);
+}
+
+// Choice screen
+async function showChoice(){
+  await changeBackgroundSmooth("dark.jpg");
+  await fadeInText(`<p>If this moment had a choice…</p><button onclick="chooseStay()">Stay</button><button onclick="chooseGo()">Go</button>`);
+}
+async function chooseStay(){ await playCustom("I wanted that too… more than anything.","audiostay.mp3","memory.jpg"); await ending(); }
+async function chooseGo(){ await playCustom("I know… and I’m proud of you.","audiogo.mp3","proud.jpg"); await ending(); }
+
+// Start story
+async function startStory(){
+  if(bgMusic){ bgMusic.volume=0.3; bgMusic.play().catch(()=>{});}
+  startBtn.remove();
+  for(let s of scenes) await playScene(s);
+  showChoice();
+}
+
+// Start on button click
+startBtn.addEventListener("click",startStory);
+</script>
+</body>
+</html>
